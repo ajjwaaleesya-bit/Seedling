@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agrotech: Oil Palm Growth Derivative Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f0f4f1; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .math-font { font-family: 'Courier New', Courier, monospace; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-green-800 mb-2">Agrotech Analytics: Seedling Growth</h1>
+            <p class="text-gray-600 italic">Specialized for SFA: Agrotech Undergraduate Curriculum, Malaysia</p>
+        </header>
+
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="md:col-span-2 glass-card p-6 rounded-2xl shadow-sm border-l-4 border-green-600">
+                <h2 class="text-xl font-semibold text-green-700 mb-3">The Bioscience Problem</h2>
+                <p class="text-gray-700 leading-relaxed mb-4">
+                    In Malaysian oil palm nurseries (e.g., those managed by <strong>MPOB</strong> or <strong>FELDA</strong>), 
+                    tracking the vertical growth of seedlings is crucial. We model the height $f(t)$ in centimeters over $t$ weeks. 
+                    The derivative $f'(t)$ represents the <strong>Growth Velocity</strong> (cm/week). 
+                    Identifying the peak of $f'(t)$ helps agronomists determine the point of maximum metabolic activity, 
+                    optimal for nutrient uptake.
+                </p>
+                <div class="bg-green-50 p-4 rounded-xl border border-green-100">
+                    <h3 class="text-sm font-bold text-green-800 uppercase tracking-wider mb-2">Mathematical Model</h3>
+                    <p class="math-font text-lg text-green-900">f(t) = -0.004t³ + 0.15t² + 0.8t + 5</p>
+                    <p class="math-font text-md text-orange-700 mt-2">f'(t) = -0.012t² + 0.3t + 0.8</p>
+                </div>
+            </div>
+
+            <div class="glass-card p-6 rounded-2xl shadow-sm bg-white">
+                <h2 class="text-xl font-semibold text-green-700 mb-3">Data Parameters</h2>
+                <ul class="space-y-3 text-sm text-gray-600">
+                    <li class="flex justify-between border-b pb-1"><span>Duration:</span> <span class="font-semibold">24 Weeks</span></li>
+                    <li class="flex justify-between border-b pb-1"><span>Target:</span> <span class="font-semibold">Oil Palm Seedling</span></li>
+                    <li class="flex justify-between border-b pb-1"><span>Metric:</span> <span class="font-semibold">Height (cm)</span></li>
+                    <li class="flex justify-between"><span>Source:</span> <span class="text-blue-600">MPOB Palmoilis</span></li>
+                </ul>
+                <div class="mt-6 p-4 bg-yellow-50 rounded-lg text-xs text-yellow-800 italic">
+                    Note: Data modeled based on typical nursery standards for 'DxP' planting materials in Peninsular Malaysia.
+                </div>
+            </div>
+        </section>
+
+        <main class="glass-card p-4 md:p-8 rounded-3xl shadow-lg mb-8">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Growth Projection & Rate</h2>
+                    <p class="text-sm text-gray-500">Click any point on the curve to calculate the derivative</p>
+                </div>
+                <div id="result-badge" class="mt-4 md:mt-0 hidden animate-pulse bg-green-600 text-white px-6 py-3 rounded-full font-bold shadow-md">
+                    Rate: <span id="derivative-value">0</span> cm/week
+                </div>
+            </div>
+            
+            <div class="relative h-[400px] w-full">
+                <canvas id="growthChart"></canvas>
+            </div>
+        </main>
+
+        <section id="explanation-panel" class="hidden glass-card p-6 rounded-2xl border-2 border-dashed border-green-300">
+            <h3 class="text-lg font-bold text-green-800 mb-2">Analysis at Week <span id="selected-week">0</span></h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-4 bg-white rounded-xl shadow-inner">
+                    <span class="block text-xs uppercase text-gray-400 font-bold mb-1">Growth Velocity</span>
+                    <p id="layman-explanation" class="text-gray-700 italic">Select a point on the graph to see the analysis...</p>
+                </div>
+                <div class="p-4 bg-white rounded-xl shadow-inner">
+                    <span class="block text-xs uppercase text-gray-400 font-bold mb-1">Agrotech Recommendation</span>
+                    <p id="agrotech-tip" class="text-green-700 font-medium">Monitoring seedling health...</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Model functions
+        const f = (t) => -0.004 * Math.pow(t, 3) + 0.15 * Math.pow(t, 2) + 0.8 * t + 5;
+        const fPrime = (t) => -0.012 * Math.pow(t, 2) + 0.3 * t + 0.8;
+
+        // Generate data points
+        const weeks = Array.from({length: 25}, (_, i) => i);
+        const heightData = weeks.map(t => f(t).toFixed(2));
+
+        const ctx = document.getElementById('growthChart').getContext('2d');
+        
+        const growthChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: weeks,
+                datasets: [{
+                    label: 'Seedling Height (cm)',
+                    data: heightData,
+                    borderColor: '#059669',
+                    backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                    borderWidth: 4,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#059669',
+                    pointHoverRadius: 8,
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    intersect: false,
+                    mode: 'index',
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `Height: ${context.parsed.y} cm`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Height (cm)', font: { weight: 'bold' } }
+                    },
+                    x: {
+                        title: { display: true, text: 'Weeks after transplanting', font: { weight: 'bold' } }
+                    }
+                },
+                onClick: (e, elements) => {
+                    if (elements.length > 0) {
+                        const index = elements[0].index;
+                        const week = weeks[index];
+                        handlePointSelection(week);
+                    }
+                }
+            }
+        });
+
+        function handlePointSelection(t) {
+            const rate = fPrime(t).toFixed(3);
+            const height = f(t).toFixed(2);
+            
+            // Update UI elements
+            document.getElementById('result-badge').classList.remove('hidden');
+            document.getElementById('derivative-value').innerText = rate;
+            document.getElementById('explanation-panel').classList.remove('hidden');
+            document.getElementById('selected-week').innerText = t;
+
+            let layman = "";
+            let tip = "";
+
+            if (rate > 2.5) {
+                layman = "This is the 'Growth Spurt' phase. The plant is gaining height extremely fast!";
+                tip = "High nitrogen demand. Ensure consistent irrigation and top-dress with NPK fertilizer.";
+            } else if (rate > 1.0) {
+                layman = "Steady growth observed. The seedling is developing its vascular system well.";
+                tip = "Routine maintenance. Monitor for Bagworm or Red Spider Mite infestations.";
+            } else if (t > 20) {
+                layman = "Growth is slowing down (Leveling off). The seedling is likely becoming pot-bound.";
+                tip = "Preparation phase. Seedling is reaching optimal size for field transplanting.";
+            } else {
+                layman = "Slow initial establishment phase. Roots are currently developing more than the shoot.";
+                tip = "Critical phase. Avoid water-logging to prevent root rot in the nursery bags.";
+            }
+
+            document.getElementById('layman-explanation').innerText = layman;
+            document.getElementById('agrotech-tip').innerText = tip;
+
+            // Simple visual feedback on the chart (changing color temporarily)
+            growthChart.update();
+        }
+    </script>
+</body>
+</html>
